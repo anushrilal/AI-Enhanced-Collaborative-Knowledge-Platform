@@ -1,0 +1,60 @@
+====================================================
+  WIKIGRAPH — HOW TO RUN
+====================================================
+
+STEP 1 — Install Node.js (if you haven't)
+  Go to: https://nodejs.org
+  Download the LTS version and install it.
+  Restart VS Code after installing.
+
+STEP 2 — Install MySQL (if you haven't)
+  Go to: https://dev.mysql.com/downloads/mysql/
+  Install MySQL Community Server.
+  Set a root password during install (e.g. password123)
+  Then create the database:
+    Open MySQL Workbench → run:  CREATE DATABASE wikigraph;
+
+STEP 3 — Set up your .env file
+  Inside the backend/ folder, find the file called:  .env.example
+  Make a COPY of it and rename the copy to:  .env
+  Open .env and fill in:
+    DB_PASSWORD=your_mysql_password
+    JWT_SECRET=anyrandomstring123456789
+    ANTHROPIC_API_KEY=sk-ant-...  (from console.anthropic.com)
+
+STEP 4 — Open TWO terminal windows in VS Code
+  (Terminal menu → New Terminal, then click the + button for a second one)
+
+  In Terminal 1 (backend):
+    cd backend
+    npm install
+    npm run dev
+
+  You should see:
+    [DB] Schema ready
+    [Server] Running on port 3001
+
+  In Terminal 2 (seed demo data — run once only):
+    cd backend
+    node seed.js
+
+  In Terminal 3 (frontend):
+    cd frontend
+    npx serve . -p 5500
+
+STEP 5 — Open your browser
+  Go to: http://localhost:5500
+
+  Login with:
+    diya@wikigraph.dev    / password123  (admin)
+    anushri@wikigraph.dev / password123  (editor)
+    jasleen@wikigraph.dev / password123  (user)
+
+====================================================
+  EVERY TIME YOU WANT TO RUN THE PROJECT:
+====================================================
+  Terminal 1:  cd backend && npm run dev
+  Terminal 2:  cd frontend && npx serve . -p 5500
+  Browser:     http://localhost:5500
+
+====================================================

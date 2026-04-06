@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WikiGraph — AI Knowledge Platform</title>
+<script src="./config.js"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0c14; --bg2: #10131f; --bg3: #161a2a; --bg4: #1d2235;
+    --border: rgba(99,120,255,0.15); --border2: rgba(99,120,255,0.3);
+    --cyan: #00e5ff; --cyan-dim: rgba(0,229,255,0.12);
+    --amber: #ffb300; --amber-dim: rgba(255,179,0,0.12);
+    --purple: #7c3aed; --red: #ff6b6b; --green: #4caf50;
+    --text: #e8eaf6; --text2: #8892b0; --text3: #4a5568;
+    --font-mono: 'DM Mono', monospace;
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 8px; --radius-lg: 14px;
+    --glow: 0 0 30px rgba(0,229,255,0.08);
+  }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+  #root { min-height: 100vh; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  .app { display: flex; min-height: 100vh; }
+  .sidebar { width: 240px; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; }
+  .main { margin-left: 240px; flex: 1; min-height: 100vh; }
+
+  .sidebar-logo { padding: 24px 20px 20px; border-bottom: 1px solid var(--border); }
+  .logo-mark { font-family: var(--font-mono); font-size: 10px; color: var(--cyan); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 4px; }
+  .logo-name { font-family: var(--font-display); font-size: 22px; font-weight: 900; color: var(--text); }
+  .logo-name span { color: var(--cyan); }
+  .sidebar-nav { padding: 16px 12px; flex: 1; overflow-y: auto; }
+  .nav-section-label { font-family: var(--font-mono); font-size: 10px; color: var(--text3); letter-spacing: 0.15em; text-transform: uppercase; padding: 8px 8px 4px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--radius); cursor: pointer; font-size: 14px; color: var(--text2); transition: all 0.15s; margin-bottom: 2px; border: none; background: none; width: 100%; text-align: left; }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(0,229,255,0.2); }
+
+  .sidebar-user { padding: 16px; border-top: 1px solid var(--border); }
+  .user-card { display: flex; align-items: center; gap: 10px; }
+  .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--purple), var(--cyan)); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: white; flex-shrink: 0; }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role { font-size: 11px; color: var(--text3); font-family: var(--font-mono); }
+
+  .topbar { height: 60px; background: var(--bg2); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; padding: 0 24px; position: sticky; top: 0; z-index: 50; }
+  .page-title { font-family: var(--font-mono); font-size: 13px; color: var(--text2); flex: 1; }
+  .page-title span { color: var(--text); }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--radius); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; font-family: var(--font-body); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-ghost { background: transparent; border-color: var(--border2); color: var(--text2); }
+  .btn-ghost:hover:not(:disabled) { background: var(--bg3); color: var(--text); }
+  .btn-primary { background: var(--cyan); color: #000; border-color: var(--cyan); font-weight: 600; }
+  .btn-primary:hover:not(:disabled) { background: #33ecff; }
+  .btn-danger { background: rgba(220,53,69,0.12); color: var(--red); border-color: rgba(220,53,69,0.3); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  .page { padding: 32px; max-width: 1100px; }
+  .page-header { margin-bottom: 32px; }
+  .page-heading { font-family: var(--font-display); font-size: 36px; font-weight: 900; color: var(--text); line-height: 1.15; }
+  .page-subheading { font-size: 14px; color: var(--text2); margin-top: 6px; }
+
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+  .stat-card { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; }
+  .stat-label { font-family: var(--font-mono); font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 8px; }
+  .stat-value { font-family: var(--font-display); font-size: 32px; font-weight: 900; color: var(--text); line-height: 1; }
+  .stat-value.cyan { color: var(--cyan); }
+  .stat-value.amber { color: var(--amber); }
+  .stat-change { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+  .search-wrap { position: relative; }
+  .search-input { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 12px 9px 36px; font-size: 13px; color: var(--text); font-family: var(--font-body); outline: none; transition: border 0.15s; }
+  .search-input:focus { border-color: var(--border2); }
+  .search-input::placeholder { color: var(--text3); }
+  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text3); pointer-events: none; font-size: 14px; }
+
+  .article-grid { display: grid; gap: 14px; }
+  .article-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; cursor: pointer; transition: all 0.2s; }
+  .article-card:hover { border-color: var(--border2); background: var(--bg3); transform: translateY(-1px); box-shadow: var(--glow); }
+  .article-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text); line-height: 1.2; margin-bottom: 8px; }
+  .article-excerpt { font-size: 14px; color: var(--text2); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 12px; }
+  .tag { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 100px; font-size: 11px; font-family: var(--font-mono); border: 1px solid; }
+  .tag-cyan { background: var(--cyan-dim); color: var(--cyan); border-color: rgba(0,229,255,0.25); }
+  .tag-amber { background: var(--amber-dim); color: var(--amber); border-color: rgba(255,179,0,0.25); }
+  .tag-purple { background: rgba(124,58,237,0.12); color: #a78bfa; border-color: rgba(124,58,237,0.3); }
+  .tags-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .meta-item { font-family: var(--font-mono); font-size: 11px; color: var(--text3); }
+  .meta-item span { color: var(--text2); }
+
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .tab { padding: 10px 20px; font-size: 13px; color: var(--text2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.15s; font-family: var(--font-mono); }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+
+  .article-view { max-width: 780px; }
+  .article-view-title { font-family: var(--font-display); font-size: 42px; font-weight: 900; color: var(--text); line-height: 1.15; margin-bottom: 16px; }
+  .article-body { font-size: 16px; color: var(--text2); line-height: 1.85; }
+  .article-body p { margin-bottom: 16px; }
+
+  .ai-panel { background: var(--bg3); border: 1px solid rgba(0,229,255,0.2); border-radius: var(--radius-lg); padding: 20px; }
+  .ai-panel-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .ai-badge { font-family: var(--font-mono); font-size: 10px; background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(0,229,255,0.3); padding: 3px 8px; border-radius: 4px; letter-spacing: 0.1em; text-transform: uppercase; }
+
+  .loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+  .loading-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); animation: blink 1.2s infinite; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:0.2}40%{opacity:1} }
+
+  .form-group { margin-bottom: 20px; }
+  .form-label { display: block; font-family: var(--font-mono); font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 8px; }
+  .form-input { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; font-size: 14px; color: var(--text); font-family: var(--font-body); outline: none; transition: border 0.15s; }
+  .form-input:focus { border-color: rgba(0,229,255,0.4); }
+  .editor-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .editor-toolbar { display: flex; align-items: center; gap: 4px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--bg3); }
+  .toolbar-btn { background: none; border: none; color: var(--text2); cursor: pointer; padding: 5px 8px; border-radius: 4px; font-size: 13px; font-family: var(--font-mono); transition: all 0.15s; }
+  .toolbar-btn:hover { background: var(--bg4); color: var(--text); }
+  .editor-textarea { width: 100%; min-height: 320px; background: transparent; border: none; padding: 20px; font-size: 15px; color: var(--text); font-family: var(--font-body); line-height: 1.7; resize: vertical; outline: none; }
+
+  .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg); padding: 24px; }
+  .auth-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 40px; width: 100%; max-width: 420px; }
+  .auth-heading { font-family: var(--font-display); font-size: 24px; font-weight: 900; color: var(--text); text-align: center; margin-bottom: 6px; }
+  .auth-sub { font-size: 13px; color: var(--text2); text-align: center; margin-bottom: 28px; }
+  .error-msg { background: rgba(220,53,69,0.1); border: 1px solid rgba(220,53,69,0.3); color: var(--red); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; margin-bottom: 16px; }
+  .success-msg { background: rgba(76,175,80,0.1); border: 1px solid rgba(76,175,80,0.3); color: var(--green); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; margin-bottom: 16px; }
+  .divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
+  .divider::before, .divider::after { content:''; flex: 1; height: 1px; background: var(--border); }
+  .divider span { font-size: 12px; color: var(--text3); font-family: var(--font-mono); }
+
+  .graph-canvas { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-lg); min-height: 440px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  .graph-node { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; transition: transform 0.2s; }
+  .graph-node:hover { transform: translate(-50%,-50%) scale(1.1) !important; }
+  .node-circle { border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; font-family: var(--font-mono); border: 2px solid; }
+  .node-label { font-size: 11px; font-family: var(--font-mono); color: var(--text2); white-space: nowrap; background: var(--bg3); padding: 2px 6px; border-radius: 4px; }
+  .graph-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .contrib-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .contrib-row:last-child { border-bottom: none; }
+  .bar-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 12px; }
+  .bar-track { background: var(--bg4); border-radius: 100px; height: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 100px; background: var(--cyan); transition: width 0.8s ease; }
+
+  .version-row { display: flex; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .version-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cyan); margin-top: 5px; flex-shrink: 0; }
+  .version-info { flex: 1; }
+  .version-title { font-size: 14px; color: var(--text); font-weight: 500; }
+  .version-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius-lg); padding: 14px 18px; font-size: 13px; color: var(--text); z-index: 999; display: flex; align-items: center; gap: 10px; max-width: 320px; animation: fadeUp 0.3s ease; }
+  .toast-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--cyan); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)} }
+  .fade-up { animation: fadeUp 0.3s ease both; }
+
+  .empty-state { text-align: center; padding: 60px 0; color: var(--text3); }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-family: var(--font-mono); font-size: 12px; }
+
+  @media(max-width:900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+    .stats-grid { grid-template-columns: repeat(2,1fr); }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+const API = window.WIKIGRAPH_CONFIG?.API_BASE || 'http://localhost:3001';
+
+// ── API Client ────────────────────────────────────────────────────────────────
+const api = {
+  getToken: () => localStorage.getItem('wg_token'),
+  setToken: (t) => t ? localStorage.setItem('wg_token', t) : localStorage.removeItem('wg_token'),
+
+  async request(method, path, body) {
+    const token = this.getToken();
+    const opts = {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    };
+    const res = await fetch(`${API}${path}`, opts);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  },
+
+  get:    (path)        => api.request('GET',    path),
+  post:   (path, body)  => api.request('POST',   path, body),
+  put:    (path, body)  => api.request('PUT',    path, body),
+  delete: (path)        => api.request('DELETE', path),
+};
+
+// ── Icons ─────────────────────────────────────────────────────────────────────
+const Icon = ({ name, size = 16 }) => {
+  const d = {
+    home:    "M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10",
+    book:    "M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z",
+    plus:    "M12 5v14 M5 12h14",
+    graph:   "M18 5a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M6 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M8.59 13.51l6.83 3.98 M15.41 6.51L8.59 10.49",
+    chart:   "M18 20V10 M12 20V4 M6 20v-6 M2 20h20",
+    back:    "M19 12H5 M12 19l-7-7 7-7",
+    sparkle: "M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z",
+    logout:  "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9",
+    search:  "M21 21l-4.35-4.35 M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z",
+    edit:    "M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7 M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z",
+    tag:     "M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z M7 7h.01",
+    history: "M1 4v6h6 M3.51 15a9 9 0 1 0 .49-3.51",
+    trash:   "M3 6h18 M19 6l-1 14H6L5 6 M8 6V4h8v2",
+    eye:     "M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+    user:    "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {(d[name]||'').split(' M').map((segment, i) => (
+        <path key={i} d={i === 0 ? segment : 'M' + segment} />
+      ))}
+    </svg>
+  );
+};
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function Toast({ message, type = 'info', onClose }) {
+  useEffect(() => { const t = setTimeout(onClose, 3500); return () => clearTimeout(t); }, []);
+  const colors = { info: 'var(--cyan)', error: 'var(--red)', success: 'var(--green)' };
+  return (
+    <div className="toast">
+      <div className="toast-dot" style={{ background: colors[type] }} />
+      {message}
+    </div>
+  );
+}
+
+// ── useToast hook ─────────────────────────────────────────────────────────────
+function useToast() {
+  const [toasts, setToasts] = useState([]);
+  const show = useCallback((message, type = 'info') => {
+    const id = Date.now();
+    setToasts(p => [...p, { id, message, type }]);
+  }, []);
+  const remove = useCallback((id) => setToasts(p => p.filter(t => t.id !== id)), []);
+  const ToastContainer = () => (
+    <div style={{ position: 'fixed', bottom: 24, right: 24, display: 'flex', flexDirection: 'column', gap: 8, zIndex: 999 }}>
+      {toasts.map(t => <Toast key={t.id} message={t.message} type={t.type} onClose={() => remove(t.id)} />)}
+    </div>
+  );
+  return { show, ToastContainer };
+}
+
+// ── Initials helper ───────────────────────────────────────────────────────────
+const initials = (name = '') => name.slice(0, 2).toUpperCase();
+const avatarColor = (name = '') => {
+  const colors = ['#7c3aed','#00e5ff','#ffb300','#4ade80','#f472b6','#fb923c'];
+  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % colors.length;
+  return colors[h];
+};
+
+// ── Login / Register ──────────────────────────────────────────────────────────
+function AuthPage({ onLogin }) {
+  const [mode, setMode] = useState('login');
+  const [form, setForm] = useState({ username: '', email: '', password: '' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  const submit = async () => {
+    setError(''); setLoading(true);
+    try {
+      const data = mode === 'login'
+        ? await api.post('/auth/login', { email: form.email, password: form.password })
+        : await api.post('/auth/register', form);
+      api.setToken(data.token);
+      onLogin(data.user);
+    } catch (err) {
+      setError(err.message);
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="auth-page">
+      <div className="auth-card fade-up">
+        <div style={{ textAlign: 'center', marginBottom: 28 }}>
+          <div style={{ fontFamily: 'DM Mono', fontSize: 10, color: 'var(--cyan)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 4 }}>Knowledge Platform</div>
+          <div style={{ fontFamily: 'Playfair Display', fontSize: 32, fontWeight: 900, color: 'var(--text)' }}>Wiki<span style={{ color: 'var(--cyan)' }}>Graph</span></div>
+        </div>
+        <div className="auth-heading">{mode === 'login' ? 'Sign in' : 'Create account'}</div>
+        <div className="auth-sub">{mode === 'login' ? 'Welcome back to the knowledge base' : 'Join the collaborative knowledge platform'}</div>
+        {error && <div className="error-msg">{error}</div>}
+        {mode === 'register' && (
+          <div className="form-group">
+            <label className="form-label">Username</label>
+            <input className="form-input" value={form.username} onChange={set('username')} placeholder="your_username" onKeyDown={e => e.key === 'Enter' && submit()} />
+          </div>
+        )}
+        <div className="form-group">
+          <label className="form-label">Email</label>
+          <input className="form-input" type="email" value={form.email} onChange={set('email')} placeholder="you@example.com" onKeyDown={e => e.key === 'Enter' && submit()} />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Password</label>
+          <input className="form-input" type="password" value={form.password} onChange={set('password')} placeholder="••••••••" onKeyDown={e => e.key === 'Enter' && submit()} />
+        </div>
+        <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', padding: 11 }} onClick={submit} disabled={loading}>
+          {loading ? <span className="spinner" /> : mode === 'login' ? 'Sign in →' : 'Create account →'}
+        </button>
+        <div className="divider"><span>{mode === 'login' ? 'no account?' : 'have an account?'}</span></div>
+        <button className="btn btn-ghost" style={{ width: '100%', justifyContent: 'center' }} onClick={() => { setMode(m => m === 'login' ? 'register' : 'login'); setError(''); }}>
+          {mode === 'login' ? 'Register instead' : 'Sign in instead'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+function Dashboard({ currentUser }) {
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get('/articles/stats/dashboard')
+      .then(d => setStats(d))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div className="page"><div className="spinner" /></div>;
+
+  return (
+    <div className="page fade-up">
+      <div className="page-header">
+        <div className="page-heading">Dashboard</div>
+        <div className="page-subheading">Welcome back, {currentUser?.username}</div>
+      </div>
+      {stats && (
+        <>
+          <div className="stats-grid">
+            <div className="stat-card"><div className="stat-label">Articles</div><div className="stat-value cyan">{stats.counts.total_articles}</div></div>
+            <div className="stat-card"><div className="stat-label">Total Edits</div><div className="stat-value amber">{stats.counts.total_edits}</div></div>
+            <div className="stat-card"><div className="stat-label">Contributors</div><div className="stat-value">{stats.counts.total_users}</div></div>
+            <div className="stat-card"><div className="stat-label">Categories</div><div className="stat-value">{stats.counts.total_categories}</div></div>
+          </div>
+          <div className="two-col">
+            <div className="card">
+              <div style={{ fontFamily: 'DM Mono', fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.12em', marginBottom: 16 }}>Top Contributors</div>
+              {stats.topContributors.map(u => (
+                <div key={u.id} className="contrib-row">
+                  <div style={{ width: 30, height: 30, borderRadius: '50%', background: avatarColor(u.username), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 600, color: 'white', flexShrink: 0 }}>{initials(u.username)}</div>
+                  <div style={{ flex: 1, fontSize: 14, color: 'var(--text)' }}>{u.username}</div>
+                  <div style={{ fontFamily: 'DM Mono', fontSize: 11, color: 'var(--text3)', marginRight: 8 }}>{u.role}</div>
+                  <div style={{ fontFamily: 'DM Mono', fontSize: 12, color: 'var(--cyan)' }}>{u.total_contributions} actions</div>
+                </div>
+              ))}
+            </div>
+            <div className="card">
+              <div style={{ fontFamily: 'DM Mono', fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.12em', marginBottom: 16 }}>Most Edited Articles</div>
+              {stats.mostEdited.map((a, i) => (
+                <div key={a.id} className="bar-row">
+                  <div className="bar-label"><span style={{ color: 'var(--text2)' }}>{a.title}</span><span style={{ fontFamily: 'DM Mono', color: 'var(--text3)' }}>{a.edit_count} edits</span></div>
+                  <div className="bar-track"><div className="bar-fill" style={{ width: `${Math.max(10, (a.edit_count / (stats.mostEdited[0]?.edit_count || 1)) * 100)}%`, background: ['var(--cyan)', 'var(--amber)', '#a78bfa'][i % 3] }} /></div>
+                </div>
+              ))}
+              {stats.categoryDist.length > 0 && (
+                <>
+                  <div style={{ fontFamily: 'DM Mono', fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.12em', marginTop: 20, marginBottom: 12 }}>By Category</div>
+                  {stats.categoryDist.slice(0, 5).map((c, i) => (
+                    <div key={c.category_name} className="bar-row">
+                      <div className="bar-label"><span style={{ color: 'var(--text2)' }}>{c.category_name}</span><span style={{ fontFamily: 'DM Mono', color: 'var(--text3)' }}>{c.article_count}</span></div>
+                      <div className="bar-track"><div className="bar-fill" style={{ width: `${Math.max(10, (c.article_count / (stats.categoryDist[0]?.article_count || 1)) * 100)}%` }} /></div>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ── Articles List ─────────────────────────────────────────────────────────────
+function ArticlesPage({ currentUser, onSelect, onNew }) {
+  const [articles, setArticles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [total, setTotal] = useState(0);
+  const searchTimer = useRef(null);
+
+  const load = useCallback(async (q = '') => {
+    setLoading(true);
+    try {
+      const data = await api.get(`/articles${q ? `?search=${encodeURIComponent(q)}` : ''}`);
+      setArticles(data.articles);
+      setTotal(data.total);
+    } catch {}
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { load(); }, []);
+
+  const handleSearch = (val) => {
+    setSearch(val);
+    clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(() => load(val), 400);
+  };
+
+  return (
+    <div className="page fade-up">
+      <div className="page-header" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
+        <div>
+          <div className="page-heading">Articles</div>
+          <div className="page-subheading">{total} articles in the knowledge base</div>
+        </div>
+        {currentUser && (
+          <button className="btn btn-primary" onClick={onNew} style={{ flexShrink: 0, marginTop: 8 }}>
+            <Icon name="plus" size={14} /> New Article
+          </button>
+        )}
+      </div>
+      <div className="search-wrap" style={{ marginBottom: 24, maxWidth: 480 }}>
+        <span className="search-icon"><Icon name="search" size={14} /></span>
+        <input className="search-input" value={search} onChange={e => handleSearch(e.target.value)} placeholder="Full-text search articles..." />
+      </div>
+      {loading ? (
+        <div style={{ padding: '60px 0', textAlign: 'center' }}><div className="spinner" style={{ margin: 'auto' }} /></div>
+      ) : articles.length === 0 ? (
+        <div className="empty-state"><div className="icon">∅</div><p>No articles found{search ? ` for "${search}"` : ''}</p></div>
+      ) : (
+        <div className="article-grid">
+          {articles.map(a => (
+            <div key={a.id} className="article-card" onClick={() => onSelect(a)}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+                <div className="article-title">{a.title}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                  <div style={{ width: 22, height: 22, borderRadius: '50%', background: avatarColor(a.author), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 600, color: 'white' }}>{initials(a.author)}</div>
+                  <span style={{ fontSize: 12, color: 'var(--text2)' }}>{a.author}</span>
+                </div>
+              </div>
+              <div className="article-excerpt">{a.excerpt}</div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div className="tags-row">{(a.categories || []).map(c => <span key={c} className="tag tag-cyan">{c}</span>)}</div>
+                <div style={{ display: 'flex', gap: 12 }}>
+                  <span className="meta-item">{a.created_date?.slice(0, 10)}</span>
+                  {a.edit_count > 0 && <span className="meta-item"><span>{a.edit_count}</span> edits</span>}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Article Detail ────────────────────────────────────────────────────────────
+function ArticleDetail({ articleId, currentUser, onBack, onEdit, showToast }) {
+  const [article, setArticle] = useState(null);
+  const [edits, setEdits] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState('content');
+  const [aiMode, setAiMode] = useState(null);
+  const [aiResult, setAiResult] = useState('');
+  const [aiTags, setAiTags] = useState([]);
+  const [aiLoading, setAiLoading] = useState(false);
+
+  useEffect(() => {
+    Promise.all([
+      api.get(`/articles/${articleId}`),
+      api.get(`/articles/${articleId}/edits`),
+    ]).then(([ad, ed]) => {
+      setArticle(ad.article);
+      setEdits(ed.edits);
+    }).catch(() => showToast('Failed to load article', 'error'))
+      .finally(() => setLoading(false));
+  }, [articleId]);
+
+  const runAI = async (mode) => {
+    if (!currentUser) { showToast('Sign in to use AI features', 'error'); return; }
+    setAiMode(mode); setAiLoading(true); setAiResult(''); setAiTags([]);
+    try {
+      if (mode === 'summarize') {
+        const d = await api.post('/ai/summarize', { title: article.title, content: article.content });
+        setAiResult(d.summary);
+      } else if (mode === 'tags') {
+        const d = await api.post('/ai/tags', { title: article.title, content: article.content });
+        setAiTags(d.tags);
+      } else if (mode === 'intro') {
+        const d = await api.post('/ai/intro', { title: article.title, content: article.content });
+        setAiResult(d.intro);
+      }
+    } catch (err) {
+      showToast(err.message || 'AI request failed', 'error');
+    }
+    setAiLoading(false);
+  };
+
+  const rollback = async (editId) => {
+    try {
+      const d = await api.post(`/articles/${articleId}/rollback`, { edit_id: editId });
+      setArticle(d.article);
+      const ed = await api.get(`/articles/${articleId}/edits`);
+      setEdits(ed.edits);
+      showToast('Rolled back successfully', 'success');
+      setTab('content');
+    } catch (err) { showToast(err.message, 'error'); }
+  };
+
+  if (loading) return <div className="page"><div className="spinner" /></div>;
+  if (!article) return <div className="page"><div className="empty-state"><p>Article not found</p></div></div>;
+
+  const canEdit = currentUser && (currentUser.role === 'admin' || currentUser.id === article.author_id);
+
+  return (
+    <div className="page fade-up">
+      <button className="btn btn-ghost btn-sm" style={{ marginBottom: 20 }} onClick={onBack}><Icon name="back" size={14} /> Back</button>
+      <div className="article-view">
+        <div style={{ marginBottom: 32, paddingBottom: 24, borderBottom: '1px solid var(--border)' }}>
+          <div className="article-view-title">{article.title}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{ width: 24, height: 24, borderRadius: '50%', background: avatarColor(article.author), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 600, color: 'white' }}>{initials(article.author)}</div>
+              <span style={{ fontSize: 13, color: 'var(--text2)' }}>{article.author}</span>
+            </div>
+            <span className="meta-item">Created <span>{article.created_date?.slice(0, 10)}</span></span>
+            <span className="meta-item"><span>{article.edit_count}</span> edits</span>
+            {canEdit && <button className="btn btn-ghost btn-sm" onClick={() => onEdit(article)}><Icon name="edit" size={13} /> Edit</button>}
+          </div>
+          <div className="tags-row">{(article.categories || []).map(c => <span key={c} className="tag tag-cyan">{c}</span>)}</div>
+        </div>
+
+        <div className="tabs">
+          {['content', 'versions', 'ai'].map(t => (
+            <div key={t} className={`tab ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>
+              {t === 'content' ? 'Article' : t === 'versions' ? `History (${edits.length})` : 'AI Tools'}
+            </div>
+          ))}
+        </div>
+
+        {tab === 'content' && (
+          <div className="article-body fade-up">
+            {article.content.split('\n\n').map((p, i) => <p key={i}>{p}</p>)}
+          </div>
+        )}
+
+        {tab === 'versions' && (
+          <div className="fade-up">
+            {edits.length === 0 ? (
+              <div className="empty-state"><p>No edits recorded yet</p></div>
+            ) : edits.map(e => (
+              <div key={e.id} className="version-row">
+                <div className="version-dot" />
+                <div className="version-info">
+                  <div className="version-title">Edited by {e.editor} {e.edit_summary ? `— "${e.edit_summary}"` : ''}</div>
+                  <div className="version-meta">{e.edit_date?.slice(0, 10)} · Was: "{e.previous_title}"</div>
+                </div>
+                {canEdit && <button className="btn btn-ghost btn-sm" onClick={() => rollback(e.id)}><Icon name="history" size={12} /> Rollback</button>}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === 'ai' && (
+          <div className="fade-up">
+            <div style={{ display: 'flex', gap: 10, marginBottom: 24, flexWrap: 'wrap' }}>
+              {[['summarize','Summarize','sparkle'],['tags','Suggest Tags','tag'],['intro','Generate Intro','sparkle']].map(([m, label, icon]) => (
+                <button key={m} className="btn btn-ghost" onClick={() => runAI(m)} disabled={aiLoading}>
+                  <Icon name={icon} size={14} /> {label}
+                </button>
+              ))}
+            </div>
+            {(aiLoading || aiResult || aiTags.length > 0) && (
+              <div className="ai-panel fade-up">
+                <div className="ai-panel-header">
+                  <span className="ai-badge">AI</span>
+                  <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--text)' }}>
+                    {aiMode === 'summarize' ? 'Summary' : aiMode === 'tags' ? 'Suggested Tags' : 'Generated Introduction'}
+                  </span>
+                </div>
+                {aiLoading ? <div className="loading-dots"><span /><span /><span /></div> : (
+                  <>
+                    {aiResult && <div style={{ fontSize: 14, color: 'var(--text2)', lineHeight: 1.7 }}>{aiResult}</div>}
+                    {aiTags.length > 0 && <div className="tags-row" style={{ marginTop: 10 }}>{aiTags.map((t, i) => <span key={i} className="tag tag-purple">{t}</span>)}</div>}
+                  </>
+                )}
+              </div>
+            )}
+            {!currentUser && <div style={{ fontSize: 13, color: 'var(--text3)', fontFamily: 'DM Mono' }}>Sign in to use AI features.</div>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Article Editor ────────────────────────────────────────────────────────────
+function ArticleEditor({ article, currentUser, onSave, onCancel, showToast }) {
+  const [form, setForm] = useState({
+    title: article?.title || '',
+    content: article?.content || '',
+    categories: (article?.categories || []).join(', '),
+    edit_summary: '',
+  });
+  const [aiTags, setAiTags] = useState([]);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  const suggestTags = async () => {
+    if (!form.title) { showToast('Add a title first', 'error'); return; }
+    setAiLoading(true);
+    try {
+      const d = await api.post('/ai/tags', { title: form.title, content: form.content });
+      setAiTags(d.tags);
+    } catch (err) { showToast(err.message, 'error'); }
+    setAiLoading(false);
+  };
+
+  const addTag = (tag) => {
+    const existing = form.categories.split(',').map(c => c.trim()).filter(Boolean);
+    if (!existing.includes(tag)) {
+      setForm(f => ({ ...f, categories: [...existing, tag].join(', ') }));
+    }
+  };
+
+  const submit = async () => {
+    if (!form.title.trim() || !form.content.trim()) { showToast('Title and content are required', 'error'); return; }
+    setSaving(true);
+    try {
+      const payload = {
+        title: form.title.trim(),
+        content: form.content.trim(),
+        categories: form.categories.split(',').map(c => c.trim()).filter(Boolean),
+        edit_summary: form.edit_summary.trim() || undefined,
+      };
+      const data = article?.id
+        ? await api.put(`/articles/${article.id}`, payload)
+        : await api.post('/articles', payload);
+      showToast(article?.id ? 'Article updated!' : 'Article published!', 'success');
+      onSave(data.article);
+    } catch (err) { showToast(err.message, 'error'); }
+    setSaving(false);
+  };
+
+  return (
+    <div className="page fade-up">
+      <div className="page-header">
+        <div className="page-heading">{article?.id ? 'Edit Article' : 'New Article'}</div>
+      </div>
+      <div style={{ maxWidth: 780 }}>
+        <div className="form-group">
+          <label className="form-label">Title</label>
+          <input className="form-input" value={form.title} onChange={set('title')} placeholder="Article title..." style={{ fontSize: 18, fontFamily: 'Playfair Display', fontWeight: 700 }} />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Content</label>
+          <div className="editor-wrap">
+            <div className="editor-toolbar">
+              {['Bold', 'Italic', 'H1', 'H2', '—'].map(t => <button key={t} className="toolbar-btn">{t}</button>)}
+            </div>
+            <textarea className="editor-textarea" value={form.content} onChange={set('content')} placeholder="Write your article here..." />
+          </div>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Categories (comma-separated)</label>
+          <input className="form-input" value={form.categories} onChange={set('categories')} placeholder="Technology, Computer Science..." />
+        </div>
+        {article?.id && (
+          <div className="form-group">
+            <label className="form-label">Edit summary (optional)</label>
+            <input className="form-input" value={form.edit_summary} onChange={set('edit_summary')} placeholder="Brief description of your changes..." />
+          </div>
+        )}
+
+        <div className="ai-panel" style={{ marginBottom: 24 }}>
+          <div className="ai-panel-header">
+            <span className="ai-badge">AI</span>
+            <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--text)' }}>Tag Suggestions</span>
+            <button className="btn btn-ghost btn-sm" style={{ marginLeft: 'auto' }} onClick={suggestTags} disabled={aiLoading}>
+              {aiLoading ? <div className="loading-dots" style={{ transform: 'scale(0.7)' }}><span /><span /><span /></div> : <><Icon name="sparkle" size={12} /> Suggest</>}
+            </button>
+          </div>
+          {aiTags.length > 0 ? (
+            <div className="tags-row">
+              {aiTags.map((t, i) => (
+                <span key={i} className="tag tag-purple" style={{ cursor: 'pointer' }} onClick={() => addTag(t)}>{t} +</span>
+              ))}
+            </div>
+          ) : (
+            <div style={{ fontSize: 13, color: 'var(--text3)' }}>Click "Suggest" for AI-powered tag recommendations.</div>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', gap: 12 }}>
+          <button className="btn btn-primary" onClick={submit} disabled={saving}>
+            {saving ? <span className="spinner" /> : article?.id ? 'Save Changes' : 'Publish Article'}
+          </button>
+          <button className="btn btn-ghost" onClick={onCancel}>Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Knowledge Graph ───────────────────────────────────────────────────────────
+// ── Categories Page ───────────────────────────────────────────────────────────
+function CategoriesPage({ onSelectCategory }) {
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get('/categories').then(d => setCategories(d.categories)).finally(() => setLoading(false));
+  }, []);
+
+  const maxCount = categories[0]?.article_count || 1;
+
+  if (loading) return <div className="page"><div className="spinner" /></div>;
+
+  return (
+    <div className="page fade-up">
+      <div className="page-header">
+        <div className="page-heading">Categories</div>
+        <div className="page-subheading">{categories.length} categories across the knowledge base</div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
+        {categories.map((c, i) => {
+          const colors = ['var(--cyan)', 'var(--amber)', '#a78bfa', '#4ade80', '#f472b6'];
+          const color = colors[i % colors.length];
+          const pct = Math.max(8, (c.article_count / maxCount) * 100);
+          return (
+            <div key={c.id} className="article-card" onClick={() => onSelectCategory(c.category_name)}
+              style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ fontFamily: 'Playfair Display', fontSize: 18, fontWeight: 700, color: 'var(--text)' }}>{c.category_name}</div>
+                <span className="tag" style={{ background: `${color}18`, color, borderColor: `${color}44` }}>
+                  {c.article_count} {c.article_count === 1 ? 'article' : 'articles'}
+                </span>
+              </div>
+              <div className="bar-track">
+                <div className="bar-fill" style={{ width: `${pct}%`, background: color }} />
+              </div>
+            </div>
+          );
+        })}
+        {categories.length === 0 && (
+          <div className="empty-state" style={{ gridColumn: '1/-1' }}><p>No categories yet</p></div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Category Articles Page ────────────────────────────────────────────────────
+function CategoryArticlesPage({ categoryName, onSelect, onBack }) {
+  const [articles, setArticles] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get(`/articles?category=${encodeURIComponent(categoryName)}`)
+      .then(d => setArticles(d.articles))
+      .finally(() => setLoading(false));
+  }, [categoryName]);
+
+  if (loading) return <div className="page"><div className="spinner" /></div>;
+
+  return (
+    <div className="page fade-up">
+      <button className="btn btn-ghost btn-sm" style={{ marginBottom: 20 }} onClick={onBack}>
+        <Icon name="back" size={14} /> All Categories
+      </button>
+      <div className="page-header">
+        <div className="page-heading">{categoryName}</div>
+        <div className="page-subheading">{articles.length} articles in this category</div>
+      </div>
+      <div className="article-grid">
+        {articles.map(a => (
+          <div key={a.id} className="article-card" onClick={() => onSelect(a)}>
+            <div className="article-title">{a.title}</div>
+            <div className="article-excerpt">{a.excerpt}</div>
+            <div style={{ display: 'flex', gap: 12 }}>
+              <span className="meta-item"><span>{a.author}</span></span>
+              <span className="meta-item">{a.created_date?.slice(0,10)}</span>
+            </div>
+          </div>
+        ))}
+        {articles.length === 0 && <div className="empty-state"><p>No articles in this category</p></div>}
+      </div>
+    </div>
+  );
+}
+
+// ── User Profile Page ─────────────────────────────────────────────────────────
+function UserProfilePage({ userId, onBack, onSelectArticle }) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get(`/users/${userId}/profile`).then(setData).finally(() => setLoading(false));
+  }, [userId]);
+
+  if (loading) return <div className="page"><div className="spinner" /></div>;
+  if (!data) return <div className="page"><div className="empty-state"><p>User not found</p></div></div>;
+
+  const { user, articles, edit_count } = data;
+
+  return (
+    <div className="page fade-up">
+      <button className="btn btn-ghost btn-sm" style={{ marginBottom: 20 }} onClick={onBack}>
+        <Icon name="back" size={14} /> Back
+      </button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 32, paddingBottom: 24, borderBottom: '1px solid var(--border)' }}>
+        <div style={{ width: 72, height: 72, borderRadius: '50%', background: avatarColor(user.username), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 700, color: 'white', flexShrink: 0 }}>
+          {initials(user.username)}
+        </div>
+        <div>
+          <div style={{ fontFamily: 'Playfair Display', fontSize: 32, fontWeight: 900, color: 'var(--text)' }}>{user.username}</div>
+          <div style={{ display: 'flex', gap: 12, marginTop: 6 }}>
+            <span className="tag tag-cyan">{user.role}</span>
+            <span className="meta-item">Joined <span>{user.date_joined?.slice(0,10)}</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(3,1fr)', marginBottom: 32 }}>
+        <div className="stat-card"><div className="stat-label">Articles Written</div><div className="stat-value cyan">{articles.length}</div></div>
+        <div className="stat-card"><div className="stat-label">Edits Made</div><div className="stat-value amber">{edit_count}</div></div>
+        <div className="stat-card"><div className="stat-label">Total Contributions</div><div className="stat-value">{articles.length + edit_count}</div></div>
+      </div>
+
+      <div style={{ fontFamily: 'DM Mono', fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.12em', marginBottom: 16 }}>Articles by {user.username}</div>
+      <div className="article-grid">
+        {articles.map(a => (
+          <div key={a.id} className="article-card" onClick={() => onSelectArticle(a.id)}>
+            <div className="article-title">{a.title}</div>
+            <span className="meta-item">{a.created_date?.slice(0,10)}</span>
+          </div>
+        ))}
+        {articles.length === 0 && <div className="empty-state"><p>No articles yet</p></div>}
+      </div>
+    </div>
+  );
+}
+
+// ── Knowledge Graph (real API data) ──────────────────────────────────────────
+function GraphPage({ onSelectId }) {
+  const [nodes, setNodes] = useState([]);
+  const [edges, setEdges] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [hoveredId, setHoveredId] = useState(null);
+  const COLORS = ['#00e5ff','#ffb300','#a78bfa','#4ade80','#f472b6','#fb923c','#38bdf8','#f87171'];
+
+  // Positions in a circle layout
+  const circlePos = (i, total, cx=50, cy=50, r=35) => ({
+    x: cx + r * Math.cos((2 * Math.PI * i / total) - Math.PI / 2),
+    y: cy + r * Math.sin((2 * Math.PI * i / total) - Math.PI / 2),
+  });
+
+  useEffect(() => {
+    api.get('/articles?limit=8').then(async d => {
+      const articles = d.articles.slice(0, 8);
+      const newNodes = articles.map((a, i) => ({
+        ...a,
+        color: COLORS[i % COLORS.length],
+        ...circlePos(i, articles.length),
+      }));
+      setNodes(newNodes);
+
+      // Fetch relationships for each article and deduplicate
+      const edgeSet = new Set();
+      const newEdges = [];
+      for (const a of articles) {
+        try {
+          const rel = await api.get(`/articles/${a.id}/relationships`);
+          for (const r of rel.relationships) {
+            const key = [Math.min(a.id, r.id), Math.max(a.id, r.id)].join('-');
+            if (!edgeSet.has(key)) {
+              edgeSet.add(key);
+              const fromNode = newNodes.find(n => n.id === a.id);
+              const toNode   = newNodes.find(n => n.id === r.id);
+              if (fromNode && toNode) newEdges.push({ from: fromNode, to: toNode, type: r.relation_type });
+            }
+          }
+        } catch {}
+      }
+      // Fallback: if no relationships in DB yet, connect sequentially
+      if (newEdges.length === 0 && newNodes.length > 1) {
+        for (let i = 0; i < newNodes.length - 1; i++) {
+          newEdges.push({ from: newNodes[i], to: newNodes[i + 1], type: 'related' });
+        }
+        newEdges.push({ from: newNodes[0], to: newNodes[newNodes.length - 1], type: 'related' });
+      }
+      setEdges(newEdges);
+    }).finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div className="page"><div className="spinner" /></div>;
+
+  return (
+    <div className="page fade-up">
+      <div className="page-header">
+        <div className="page-heading">Knowledge Graph</div>
+        <div className="page-subheading">Article relationships — click any node to read · {nodes.length} nodes · {edges.length} connections</div>
+      </div>
+      <div className="graph-canvas" style={{ minHeight: 500 }}>
+        <svg className="graph-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <defs>
+            <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L6,3 z" fill="rgba(99,120,255,0.3)" />
+            </marker>
+          </defs>
+          {edges.map((e, i) => (
+            <line key={i}
+              x1={`${e.from.x}%`} y1={`${e.from.y}%`}
+              x2={`${e.to.x}%`}   y2={`${e.to.y}%`}
+              stroke={hoveredId && (e.from.id === hoveredId || e.to.id === hoveredId) ? 'rgba(0,229,255,0.5)' : 'rgba(99,120,255,0.18)'}
+              strokeWidth={hoveredId && (e.from.id === hoveredId || e.to.id === hoveredId) ? '0.7' : '0.35'}
+              style={{ transition: 'stroke 0.2s, stroke-width 0.2s' }}
+            />
+          ))}
+        </svg>
+        {nodes.map(n => (
+          <div key={n.id} className="graph-node"
+            style={{ left: `${n.x}%`, top: `${n.y}%`, transform: 'translate(-50%,-50%)', zIndex: hoveredId === n.id ? 10 : 1 }}
+            onClick={() => onSelectId(n.id)}
+            onMouseEnter={() => setHoveredId(n.id)}
+            onMouseLeave={() => setHoveredId(null)}>
+            <div className="node-circle" style={{
+              width: 54, height: 54,
+              background: hoveredId === n.id ? `${n.color}30` : `${n.color}18`,
+              borderColor: hoveredId === n.id ? n.color : `${n.color}55`,
+              color: n.color,
+              transition: 'all 0.2s',
+              boxShadow: hoveredId === n.id ? `0 0 20px ${n.color}40` : 'none',
+            }}>
+              {initials(n.title)}
+            </div>
+            <div className="node-label" style={{ color: hoveredId === n.id ? 'var(--text)' : 'var(--text2)', transition: 'color 0.2s' }}>
+              {n.title.length > 16 ? n.title.slice(0, 16) + '…' : n.title}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 16 }}>
+        {nodes.map(n => (
+          <div key={n.id} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }} onClick={() => onSelectId(n.id)}>
+            <div style={{ width: 8, height: 8, borderRadius: '50%', background: n.color }} />
+            <span style={{ fontSize: 12, color: 'var(--text2)', fontFamily: 'DM Mono' }}>{n.title}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── Main App ──────────────────────────────────────────────────────────────────
+function App() {
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [page, setPage] = useState('dashboard');
+  const [selectedId, setSelectedId] = useState(null);
+  const [editingArticle, setEditingArticle] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [profileUserId, setProfileUserId] = useState(null);
+  const { show: showToast, ToastContainer } = useToast();
+
+  // Restore session from token on load
+  useEffect(() => {
+    const token = api.getToken();
+    if (!token) { setAuthChecked(true); return; }
+    api.get('/auth/me')
+      .then(d => setCurrentUser(d.user))
+      .catch(() => api.setToken(null))
+      .finally(() => setAuthChecked(true));
+  }, []);
+
+  const logout = () => {
+    api.setToken(null);
+    setCurrentUser(null);
+    setPage('dashboard');
+    showToast('Signed out', 'info');
+  };
+
+  const goArticle = (id) => { setSelectedId(id); setPage('article-detail'); };
+  const goCategory = (name) => { setSelectedCategory(name); setPage('category-articles'); };
+  const goProfile  = (id)   => { setProfileUserId(id); setPage('profile'); };
+
+  if (!authChecked) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+        <div style={{ fontFamily: 'Playfair Display', fontSize: 28, fontWeight: 900, color: 'var(--text)' }}>Wiki<span style={{color:'var(--cyan)'}}>Graph</span></div>
+        <div className="spinner" />
+      </div>
+    );
+  }
+
+  // Pages accessible without login
+  const publicPages = ['dashboard', 'articles', 'graph', 'categories', 'category-articles', 'article-detail', 'login'];
+  if (!currentUser && !publicPages.includes(page)) {
+    return <AuthPage onLogin={u => { setCurrentUser(u); setPage('dashboard'); }} />;
+  }
+
+  const navItems = [
+    { id: 'dashboard',  label: 'Dashboard',       icon: 'home'    },
+    { id: 'articles',   label: 'Articles',         icon: 'book'    },
+    { id: 'categories', label: 'Categories',       icon: 'tag'     },
+    { id: 'graph',      label: 'Knowledge Graph',  icon: 'graph'   },
+    { id: 'dashboard',  label: 'Analytics',        icon: 'chart', pageId: 'analytics' },
+  ];
+
+  const isActiveNav = (item) => {
+    const id = item.pageId || item.id;
+    if (id === 'articles') return ['articles','article-detail','editor','category-articles'].includes(page);
+    if (id === 'categories') return ['categories','category-articles'].includes(page);
+    return page === id;
+  };
+
+  const currentPageLabel = () => {
+    const labels = {
+      'dashboard': 'Dashboard', 'articles': 'Articles', 'categories': 'Categories',
+      'graph': 'Knowledge Graph', 'article-detail': 'Article', 'editor': editingArticle ? 'Editing' : 'New Article',
+      'profile': 'Profile', 'login': 'Sign In', 'analytics': 'Analytics',
+      'category-articles': selectedCategory || 'Category',
+    };
+    return labels[page] || page;
+  };
+
+  const renderPage = () => {
+    if (page === 'login') return <AuthPage onLogin={u => { setCurrentUser(u); setPage('dashboard'); }} />;
+
+    if (page === 'article-detail') return (
+      <ArticleDetail
+        articleId={selectedId}
+        currentUser={currentUser}
+        onBack={() => history.length > 1 ? window.history.back() : setPage('articles')}
+        onEdit={a => { setEditingArticle(a); setPage('editor'); }}
+        showToast={showToast}
+      />
+    );
+
+    if (page === 'editor') {
+      if (!currentUser) { setPage('login'); return null; }
+      return (
+        <ArticleEditor
+          article={editingArticle}
+          currentUser={currentUser}
+          onSave={a => goArticle(a.id)}
+          onCancel={() => editingArticle ? goArticle(editingArticle.id) : setPage('articles')}
+          showToast={showToast}
+        />
+      );
+    }
+
+    if (page === 'articles') return (
+      <ArticlesPage
+        currentUser={currentUser}
+        onSelect={a => goArticle(a.id)}
+        onNew={() => { setEditingArticle(null); setPage('editor'); }}
+      />
+    );
+
+    if (page === 'categories') return (
+      <CategoriesPage onSelectCategory={goCategory} />
+    );
+
+    if (page === 'category-articles') return (
+      <CategoryArticlesPage
+        categoryName={selectedCategory}
+        onSelect={a => goArticle(a.id)}
+        onBack={() => setPage('categories')}
+      />
+    );
+
+    if (page === 'graph') return (
+      <GraphPage onSelectId={goArticle} />
+    );
+
+    if (page === 'profile') return (
+      <UserProfilePage
+        userId={profileUserId}
+        onBack={() => setPage('dashboard')}
+        onSelectArticle={goArticle}
+      />
+    );
+
+    // dashboard / analytics — same component, analytics has extra data
+    return <Dashboard currentUser={currentUser} onGoProfile={goProfile} />;
+  };
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="sidebar-logo">
+          <div className="logo-mark">Knowledge Platform</div>
+          <div className="logo-name">Wiki<span>Graph</span></div>
+        </div>
+        <nav className="sidebar-nav">
+          <div className="nav-section-label">Navigate</div>
+          {[
+            { id: 'dashboard',  label: 'Dashboard',      icon: 'home'  },
+            { id: 'articles',   label: 'Articles',        icon: 'book'  },
+            { id: 'categories', label: 'Categories',      icon: 'tag'   },
+            { id: 'graph',      label: 'Knowledge Graph', icon: 'graph' },
+          ].map(item => (
+            <button key={item.id}
+              className={`nav-item ${isActiveNav(item) ? 'active' : ''}`}
+              onClick={() => setPage(item.id)}>
+              <span style={{ flexShrink: 0 }}><Icon name={item.icon} size={15} /></span>
+              {item.label}
+            </button>
+          ))}
+
+          {currentUser && (
+            <>
+              <div className="nav-section-label" style={{ marginTop: 16 }}>My Account</div>
+              <button className="nav-item" onClick={() => { setEditingArticle(null); setPage('editor'); }}>
+                <span style={{ flexShrink: 0 }}><Icon name="plus" size={15} /></span>
+                New Article
+              </button>
+              <button className="nav-item" onClick={() => goProfile(currentUser.id)}>
+                <span style={{ flexShrink: 0 }}><Icon name="user" size={15} /></span>
+                My Profile
+              </button>
+            </>
+          )}
+
+          {!currentUser && (
+            <>
+              <div className="nav-section-label" style={{ marginTop: 16 }}>Account</div>
+              <button className="nav-item" onClick={() => setPage('login')}>
+                <span style={{ flexShrink: 0 }}><Icon name="eye" size={15} /></span>
+                Sign In / Register
+              </button>
+            </>
+          )}
+        </nav>
+        <div className="sidebar-user">
+          {currentUser ? (
+            <div className="user-card">
+              <div className="user-avatar" style={{ background: avatarColor(currentUser.username), cursor: 'pointer' }}
+                onClick={() => goProfile(currentUser.id)}>
+                {initials(currentUser.username)}
+              </div>
+              <div className="user-info">
+                <div className="user-name">{currentUser.username}</div>
+                <div className="user-role">{currentUser.role}</div>
+              </div>
+              <button className="btn btn-ghost btn-sm" style={{ padding: 5, border: 'none' }} onClick={logout} title="Sign out">
+                <Icon name="logout" size={14} />
+              </button>
+            </div>
+          ) : (
+            <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', fontSize: 13 }} onClick={() => setPage('login')}>
+              Sign In
+            </button>
+          )}
+        </div>
+      </aside>
+
+      <main className="main">
+        <div className="topbar">
+          <div className="page-title">WikiGraph / <span>{currentPageLabel()}</span></div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            {currentUser && (
+              <button className="btn btn-primary btn-sm" onClick={() => { setEditingArticle(null); setPage('editor'); }}>
+                <Icon name="plus" size={13} /> New Article
+              </button>
+            )}
+            {!currentUser && (
+              <button className="btn btn-primary btn-sm" onClick={() => setPage('login')}>Sign In</button>
+            )}
+          </div>
+        </div>
+        {renderPage()}
+      </main>
+
+      <ToastContainer />
+    </div>
+  );
+}
+
+// ── Icon: add missing 'user' path ─────────────────────────────────────────────
+// (Already handled inside Icon component above via the `d` object)
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

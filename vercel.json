@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "builds": [{ "src": "frontend/**", "use": "@vercel/static" }],
+  "routes": [
+    { "src": "/config.js", "dest": "/frontend/config.js" },
+    { "src": "/(.*)", "dest": "/frontend/index.html" }
+  ]
+}
